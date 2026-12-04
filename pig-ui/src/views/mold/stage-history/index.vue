@@ -132,6 +132,7 @@
 </template>
 
 <script setup lang="ts" name="moldStageHistory">
+import { fetchAllRows } from '/@/api/mold/paging';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ArrowLeft, ArrowRight, Refresh } from '@element-plus/icons-vue';
@@ -189,8 +190,7 @@ function shortId(id?: string | null) {
 async function loadProjects() {
 	projectsLoading.value = true;
 	try {
-		const page = await fetchProjectPage({ pageNum: 1, pageSize: 100, sort: 'code', order: 'asc' });
-		projects.value = page.rows;
+		projects.value = await fetchAllRows((pageNum, pageSize) => fetchProjectPage({ pageNum, pageSize, sort: 'code', order: 'asc' }));
 	} catch {
 		projects.value = [];
 	} finally {

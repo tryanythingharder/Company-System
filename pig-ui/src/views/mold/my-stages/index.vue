@@ -200,6 +200,7 @@
 </template>
 
 <script setup lang="ts" name="moldMyStages">
+import { fetchAllRows } from '/@/api/mold/paging';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
@@ -344,8 +345,7 @@ async function submitTransition() {
 /* ------------------------------ 其他 ------------------------------ */
 async function loadProjects() {
 	try {
-		const page = await fetchProjectPage({ pageNum: 1, pageSize: 100, sort: 'code', order: 'asc' });
-		projects.value = page.rows;
+		projects.value = await fetchAllRows((pageNum, pageSize) => fetchProjectPage({ pageNum, pageSize, sort: 'code', order: 'asc' }));
 	} catch {
 		// 项目目录失败不影响阶段列表；分组回退显示项目 id 前 8 位
 	}

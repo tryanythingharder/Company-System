@@ -109,3 +109,22 @@ export function toNumber(value: unknown): number {
 	const n = Number(value);
 	return Number.isFinite(n) ? n : 0;
 }
+
+/**
+ * 下拉选项用：按 pageSize=100（后端上限）逐页拉完，最多 maxPages 页。
+ * 原实现只取第 1 页，项目/往来单位超过 100 个后，后面的在下拉里直接“消失”。
+ * 公司规模下几百条以内，一次性取全再由 el-select filterable 本地筛选最省事、最稳。
+ */
+export async function fetchAllRows<T>(
+	fetchPage: (pageNum: number, pageSize: number) => Promise<{ rows: T[]; total: number }>,
+	maxPages = 20
+): Promise<T[]> {
+	const pageSize = 100;
+	const out: T[] = [];
+	for (let pageNum = 1; pageNum <= maxPages; pageNum++) {
+		const page = await fetchPage(pageNum, pageSize);
+		out.push(...page.rows);
+		if (page.rows.length < pageSize || out.length >= page.total) break;
+	}
+	return out;
+}

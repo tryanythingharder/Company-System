@@ -383,6 +383,7 @@
 </template>
 
 <script setup lang="ts" name="moldCash">
+import { fetchAllRows } from '/@/api/mold/paging';
 import { computed, onMounted, reactive, ref, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { ElMessage, ElMessageBox } from 'element-plus';
@@ -746,11 +747,11 @@ async function loadReport() {
 /* ------------------------------ 初始化 ------------------------------ */
 async function loadLookups() {
 	const results = await Promise.allSettled([
-		fetchProjectPage({ pageNum: 1, pageSize: 100, sort: 'code', order: 'asc' }),
-		fetchCounterparties({ pageNum: 1, pageSize: 100, sort: 'name', order: 'asc' }),
+		fetchAllRows((pageNum, pageSize) => fetchProjectPage({ pageNum, pageSize, sort: 'code', order: 'asc' })),
+		fetchAllRows((pageNum, pageSize) => fetchCounterparties({ pageNum, pageSize, sort: 'name', order: 'asc' })),
 	]);
-	if (results[0].status === 'fulfilled') projects.value = results[0].value.rows;
-	if (results[1].status === 'fulfilled') counterparties.value = results[1].value.rows;
+	if (results[0].status === 'fulfilled') projects.value = results[0].value;
+	if (results[1].status === 'fulfilled') counterparties.value = results[1].value;
 }
 
 /**

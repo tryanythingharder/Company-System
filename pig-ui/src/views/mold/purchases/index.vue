@@ -320,6 +320,7 @@
 </template>
 
 <script setup lang="ts" name="moldPurchases">
+import { fetchAllRows } from '/@/api/mold/paging';
 import { computed, onMounted, reactive, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { ElMessage } from 'element-plus';
@@ -430,8 +431,7 @@ function goCounterpartyPage(next: number) {
 
 async function loadProjects() {
 	try {
-		const page = await fetchProjectPage({ pageNum: 1, pageSize: 100, sort: 'code', order: 'asc' });
-		projects.value = page.rows;
+		projects.value = await fetchAllRows((pageNum, pageSize) => fetchProjectPage({ pageNum, pageSize, sort: 'code', order: 'asc' }));
 	} catch {
 		projects.value = [];
 	}
