@@ -93,9 +93,22 @@ public class EventStreamService {
 
 	private volatile ScheduledFuture<?> sweeper;
 
+	/**
+	 * 全局窗口缓存（2026-12 优化）：此前每条连接每 250ms 各自查一次 event_clock + event_outbox，
+	 * 负载随在线连接数线性增长。现在由一个全局任务每 POLL_MS 读一次窗口，连接只在
+	 * 游标落后于 high 时才查 outbox，空闲时零查询。
+	 */
+	private volatile Window sharedWindow;
+
+	private volatile long sharedWindowAt;
+
+	private volatile ScheduledFuture<?> windowRefresher;
+
 	@PostConstruct
 	void startSweeper() {
 		sweeper = scheduler.scheduleWithFixedDelay(this::sweepAll, SWEEP_MS, SWEEP_MS, TimeUnit.MILLISECONDS);
+		windowRefresher = scheduler.scheduleWithFixedDelay(this::refreshSharedWindow, 0, POLL_MS,
+				TimeUnit.MILLISECONDS);
 		log.info("SSE 连接清理已启动 sweep={}ms stale={}ms maxPerUser={}", SWEEP_MS, STALE_MS, MAX_CONNECTIONS_PER_USER);
 	}
 
@@ -104,6 +117,10 @@ public class EventStreamService {
 		ScheduledFuture<?> current = sweeper;
 		if (current != null) {
 			current.cancel(false);
+		}
+		ScheduledFuture<?> refresher = windowRefresher;
+		if (refresher != null) {
+			refresher.cancel(false);
 		}
 		for (String userId : new ArrayList<>(connections.keySet())) {
 			Set<Connection> set = connections.get(userId);
@@ -126,6 +143,32 @@ public class EventStreamService {
 				Long.class, EVENT_RETENTION_DAYS);
 		long low = Math.max(Math.max(retainedFrom, aged == null ? 0L : aged), Math.max(version - EVENT_MAX_COUNT, 0L));
 		return new Window(low, version);
+	}
+
+	/** 全局刷新：只有存在连接时才查库。 */
+	void refreshSharedWindow() {
+		if (connections.values().stream().allMatch(Set::isEmpty)) {
+			return;
+		}
+		try {
+			sharedWindow = window();
+			sharedWindowAt = System.currentTimeMillis();
+		}
+		catch (RuntimeException ex) {
+			log.warn("SSE 全局窗口刷新失败", ex);
+		}
+	}
+
+	/** 连接轮询读取的窗口：缓存新鲜（2 个周期内）用缓存，否则直接查库兜底。 */
+	Window currentWindow() {
+		Window cached = sharedWindow;
+		if (cached != null && System.currentTimeMillis() - sharedWindowAt <= POLL_MS * 2) {
+			return cached;
+		}
+		Window fresh = window();
+		sharedWindow = fresh;
+		sharedWindowAt = System.currentTimeMillis();
+		return fresh;
 	}
 
 	public SseEmitter open(MoldActor actor, String scope, long cursor, long high) {
@@ -220,7 +263,12 @@ public class EventStreamService {
 			return;
 		}
 		try {
-			Window window = window();
+			Window window = currentWindow();
+			// 空闲快路径：游标已追平且无待发批次，本轮不查 outbox。
+			if (!connection.firstTick && !connection.morePending && connection.cursor >= window.high()
+					&& connection.cursor >= window.low()) {
+				return;
+			}
 			if (connection.cursor < window.low()) {
 				send(connection, "resync_required", Map.of("reason", "CURSOR_EXPIRED",
 						"dataVersion", String.valueOf(window.high())));

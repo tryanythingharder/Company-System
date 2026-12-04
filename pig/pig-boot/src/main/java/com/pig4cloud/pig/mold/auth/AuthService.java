@@ -59,6 +59,20 @@ public class AuthService {
 	/** OAuth 客户端密钥；开发为 mold，生产必须由 MOLD_AUTH_CLIENT_SECRET 注入，不落仓库。 */
 	private final String clientSecret;
 
+	private com.pig4cloud.pig.mold.audit.LoginAuditWriter loginAudit;
+
+	/** 登录审计为可选依赖（setter 注入），保持既有构造签名与单测不变。 */
+	@org.springframework.beans.factory.annotation.Autowired(required = false)
+	void setLoginAudit(com.pig4cloud.pig.mold.audit.LoginAuditWriter loginAudit) {
+		this.loginAudit = loginAudit;
+	}
+
+	private void audit(String loginName, String action, String actorId, String ip) {
+		if (loginAudit != null) {
+			loginAudit.record(loginName, action, actorId, ip);
+		}
+	}
+
 	public AuthService(ObjectMapper objectMapper, MoldActorResolver actorResolver, LoginRateLimiter rateLimiter,
 			AccountStatusGate accountStatusGate, OAuth2AuthorizationService authorizationService,
 			@Value("${server.port:9999}") int serverPort,
@@ -79,7 +93,13 @@ public class AuthService {
 		String username = required(loginName, "loginName");
 		String secret = required(password, "password");
 
-		rateLimiter.check(username, ip);
+		try {
+			rateLimiter.check(username, ip);
+		}
+		catch (MoldApiException ex) {
+			audit(username, com.pig4cloud.pig.mold.audit.LoginAuditWriter.LOGIN_LOCKED, null, ip);
+			throw ex;
+		}
 
 		RawResponse response;
 		try {
@@ -92,11 +112,13 @@ public class AuthService {
 		}
 		catch (RuntimeException ex) {
 			rateLimiter.onFailure(username);
+			audit(username, com.pig4cloud.pig.mold.audit.LoginAuditWriter.LOGIN_FAILED, null, ip);
 			throw new MoldApiException(401, "INVALID_CREDENTIALS", "账号或密码错误");
 		}
 
 		if (response.status() < 200 || response.status() >= 300) {
 			rateLimiter.onFailure(username);
+			audit(username, com.pig4cloud.pig.mold.audit.LoginAuditWriter.LOGIN_FAILED, null, ip);
 			throw new MoldApiException(401, "INVALID_CREDENTIALS", "账号或密码错误");
 		}
 
@@ -109,15 +131,19 @@ public class AuthService {
 		AccountStatusGate.State accountState = accountStatusGate.byUsername(username);
 		if (accountState == AccountStatusGate.State.LOCKED || accountState == AccountStatusGate.State.DELETED) {
 			logout(token.path("access_token").asText(null));
+			audit(username, com.pig4cloud.pig.mold.audit.LoginAuditWriter.LOGIN_BLOCKED, null, ip);
 			throw new MoldApiException(403, "FORBIDDEN",
 					accountState == AccountStatusGate.State.DELETED ? "账号已删除" : "账号已停用");
 		}
 
 		MoldActor actor = actorResolver.byLoginName(username);
 		if (!"ACTIVE".equals(actor.status())) {
+			logout(token.path("access_token").asText(null));
+			audit(username, com.pig4cloud.pig.mold.audit.LoginAuditWriter.LOGIN_BLOCKED, actor.userId(), ip);
 			throw new MoldApiException(403, "FORBIDDEN", "账号已停用");
 		}
 
+		audit(username, com.pig4cloud.pig.mold.audit.LoginAuditWriter.LOGIN_SUCCESS, actor.userId(), ip);
 		return loginData(token, actor, capabilityPayload(actor));
 	}
 
