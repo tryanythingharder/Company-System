@@ -42,18 +42,9 @@
             <artifactId>pig-upms-biz</artifactId>
             <version>${project.version}</version>
         </dependency>
-        <!--代码生成模块-->
-        <dependency>
-            <groupId>com.pig4cloud</groupId>
-            <artifactId>pig-codegen</artifactId>
-            <version>${project.version}</version>
-        </dependency>
-        <!--定时任务模块-->
-        <dependency>
-            <groupId>com.pig4cloud</groupId>
-            <artifactId>pig-quartz</artifactId>
-            <version>${project.version}</version>
-        </dependency>
+        <!-- 2026-12 精简：去掉 pig-codegen（代码生成）与 pig-quartz（定时任务）。
+             本系统不用代码生成；pig-quartz 用 JDBC 存储，需要 QRTZ_* 表，而建库脚本从未创建，
+             全新部署会在启动时报 QRTZ_LOCKS 不存在。业务定时任务改用 Spring @Scheduled（见 MoldHousekeeping）。 -->
         <!--安全模块-->
         <dependency>
             <groupId>com.pig4cloud</groupId>
