@@ -6,21 +6,6 @@
 				<ele-Search />
 			</el-icon>
 		</div>
-		<!-- 通知消息 -->
-		<div class="px-2 md:px-[6px] lg:px-2 cursor-pointer text-[var(--next-bg-topBarColor)] h-[50px] leading-[50px] flex items-center transition-colors duration-300 hover:bg-[var(--next-color-user-hover)]">
-			<el-popover placement="bottom" trigger="click" transition="el-zoom-in-top" :width="300" :persistent="false">
-				<template #reference>
-					<el-badge :is-dot="isDot">
-						<el-icon :title="$t('user.title4')" :size="18">
-							<ele-Bell />
-						</el-icon>
-					</el-badge>
-				</template>
-				<template #default>
-					<UserNews ref="newsRef" @refresh="getIsDot" />
-				</template>
-			</el-popover>
-		</div>
 		<!-- 展示部门信息/切换功能-->
 		<div v-if="deptList.length > 0" class="px-2 md:px-[6px] lg:px-2 text-[var(--next-bg-topBarColor)] h-[50px] leading-[50px] flex items-center">
 			<!-- 只有一个部门时，显示纯文本 -->
@@ -85,13 +70,11 @@ import mittBus from '/@/utils/mitt';
 import { Session } from '/@/utils/storage';
 	import { formatAxisI18n } from '/@/utils/formatTime';
 	import { useMsg } from '/@/stores/msg';
-	import { fetchUserMessageList } from '/@/api/admin/message';
 	import { switchPersonalDept } from '/@/api/admin/dept';
 	import type { Dept } from '/@/api/admin/dept';
 
 // 引入组件
 const GlobalWebsocket = defineAsyncComponent(() => import('/@/components/Websocket/index.vue'));
-const UserNews = defineAsyncComponent(() => import('/@/layout/navBars/breadcrumb/userNews.vue'));
 const Search = defineAsyncComponent(() => import('/@/layout/navBars/breadcrumb/search.vue'));
 const NameAvatar = defineAsyncComponent(() => import('/@/components/NameAvatar/index.vue'));
 
@@ -101,7 +84,6 @@ const stores = useUserInfo();
 const { userInfos } = storeToRefs(stores);
 const { themeConfig } = storeToRefs(useThemeConfig());
 const searchRef = ref();
-const newsRef = ref();
 
 const deptList = ref<Dept[]>([]);
 const avatarError = ref(false);
@@ -195,19 +177,11 @@ const rollback = (msg: string) => {
 	useMsg().setMsg({ label: 'websocket消息', value: msg, time: formatAxisI18n(new Date(), t) });
 };
 
-const isDot = ref(false);
-const getIsDot = () => {
-	fetchUserMessageList({ category: '1', readFlag: '0' }).then((res) => {
-		isDot.value = res.data.total !== 0;
-	});
-};
-
 const loadDeptList = () => {
 	deptList.value = userInfos.value.deptList || [];
 };
 
 onMounted(() => {
-	getIsDot();
 	loadDeptList();
 });
 </script>

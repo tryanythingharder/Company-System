@@ -215,7 +215,7 @@ import { formatDateTime } from '/@/utils/moldFormat';
 const router = useRouter();
 const { can, ensureLoaded, unreachable } = useMoldPermissions();
 
-const ENTITY_TYPES = ['PROJECT', 'STAGE', 'ISSUE', 'PURCHASE', 'PURCHASE_RECEIPT', 'PURCHASE_INVOICE', 'CASH_ENTRY', 'COUNTERPARTY', 'ATTACHMENT', 'USER'];
+const ENTITY_TYPES = ['PROJECT', 'STAGE', 'ISSUE', 'PURCHASE', 'PURCHASE_RECEIPT', 'PURCHASE_INVOICE', 'CASH_ENTRY', 'COUNTERPARTY', 'ATTACHMENT', 'USER', 'AUTH'];
 const ACTIONS = [
 	'CREATE',
 	'UPDATE',
@@ -230,6 +230,10 @@ const ACTIONS = [
 	'TRANSITION',
 	'DELETE',
 	'DOWNLOAD',
+	'LOGIN_SUCCESS',
+	'LOGIN_FAILED',
+	'LOGIN_LOCKED',
+	'LOGIN_BLOCKED',
 ];
 
 const ENTITY_LABEL: Record<string, string> = {
@@ -243,6 +247,7 @@ const ENTITY_LABEL: Record<string, string> = {
 	COUNTERPARTY: '往来单位',
 	ATTACHMENT: '附件',
 	USER: '账号',
+	AUTH: '登录',
 };
 const ACTION_LABEL: Record<string, string> = {
 	CREATE: '新建',
@@ -258,6 +263,10 @@ const ACTION_LABEL: Record<string, string> = {
 	TRANSITION: '状态变更',
 	DELETE: '删除',
 	DOWNLOAD: '下载',
+	LOGIN_SUCCESS: '登录成功',
+	LOGIN_FAILED: '密码错误',
+	LOGIN_LOCKED: '登录被锁定',
+	LOGIN_BLOCKED: '停用账号尝试登录',
 };
 const entityLabel = (code?: string | null) => (code ? ENTITY_LABEL[code] || '其他' : '—');
 const actionLabel = (code?: string | null) => (code ? ACTION_LABEL[code] || '其他操作' : '—');

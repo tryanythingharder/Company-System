@@ -99,8 +99,8 @@ const viteConfig = defineConfig((mode: ConfigEnv) => {
 								priority: 2,
 							},
 							{
-								name: 'echarts',
-								test: /node_modules[\\/]echarts[\\/]/,
+								name: 'element-plus',
+								test: /node_modules[\\/](element-plus|@element-plus)[\\/]/,
 								priority: 1,
 							},
 						],

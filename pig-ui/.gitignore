@@ -24,8 +24,7 @@ pnpm-debug.log*
 *.sln
 *.sw?
 
-# lock
-package-lock.json
+# lock：package-lock.json 必须入库（deploy/frontend.Dockerfile 用 npm ci 按锁文件安装）
 yarn.lock
 pnpm-lock.yaml
 
