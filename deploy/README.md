@@ -30,6 +30,8 @@ docker compose -f deploy/docker-compose.prod.yml ps           # 四个服务都�
 2. **网关的客户端 IP**：网关应把真实客户端 IP 追加到 `X-Forwarded-For`。如果网关在宿主机之外，把网关 IP 追加到 compose 中 backend 的 `MOLD_TRUSTED_PROXY_IPS`，例如 `172.30.57.10,10.0.0.5`。
 3. **备份**：配置定时备份，并且至少做一次恢复演练（见下文）。
 4. **密钥管理**：`deploy/.env` 只放在服务器上，不能进仓库、聊天或邮件。
+5. **数据库版本**：生产以 compose 自带的 MySQL 8.4 为准。SQL 也兼容 MariaDB 11（本地 e2e 在 MariaDB 11.8 上跑通），但 MariaDB 不是验收环境，换库前先跑一遍 `deploy/e2e`。
+6. **手机访问**：页面已适配 390px 宽的手机屏幕；内网用手机访问时同样要走 HTTPS。
 
 ## 发版
 

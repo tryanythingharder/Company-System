@@ -37,6 +37,7 @@ docker compose -f deploy/docker-compose.prod.yml up -d --build
 - 部署、发版、备份恢复、密钥轮换：`deploy/README.md`
 - 生产就绪评估、已整改与未整改清单：`docs/PRODUCTION_READINESS.md`
 - 接手先看（现状、代码约定、测试怎么跑、踩过的坑）：`docs/HANDOFF.md`
+- 持续集成：`.github/workflows/ci.yml`，每次推送自动跑后端单测与前端构建，红叉不要合并
 
 ## 本地启动
 
@@ -58,7 +59,10 @@ cd pig-ui && npm install && npm run dev
 
 固定六角色：`OWNER`（老板）、`FINANCE`（财务）、`PM`（项目负责人）、`PROGRAMMER`（编程）、`MACHINIST`（操机）、`VIEWER`（只读）。
 
-收支流水的可见性：持有 `mold:cash:viewAll` 的角色（老板、财务）看全公司；其余角色只看自己录入的（`created_by`）。报表与事件流的财务数据同口径判定。
+可见性规则（已与业主确认，属有意设计，不是漏洞）：
+
+- **项目全员可见**：任务不指派到个人，所有登录员工都能看全部项目、阶段与异常。后端 `requireProjectRead` 不按成员过滤，安全审计里"可读他人项目"一项按此关闭。
+- **金额与财务附件只限老板、财务**：持有 `mold:cash:viewAll` 的角色（老板、财务）看全公司收支、采购金额与财务附件；其余角色只看自己录入的（`created_by`）。报表与事件流的财务数据同口径判定。
 
 ## 说明
 

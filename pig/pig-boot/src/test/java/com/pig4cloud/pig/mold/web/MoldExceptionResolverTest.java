@@ -42,6 +42,19 @@ class MoldExceptionResolverTest {
 	}
 
 	@Test
+	void mariadbSnapshotConflictBecomesRetryable409() throws Exception {
+		MockHttpServletResponse response = new MockHttpServletResponse();
+		resolver.resolveException(new MockHttpServletRequest(), response, new Object(),
+				new org.springframework.jdbc.UncategorizedSQLException("sum", "SELECT 1",
+						new java.sql.SQLException("Record has changed since last read", "HY000", 1020)));
+
+		assertEquals(409, response.getStatus());
+		assertEquals("1", response.getHeader("Retry-After"));
+		JsonNode body = objectMapper.readTree(response.getContentAsString(StandardCharsets.UTF_8));
+		assertEquals("RETRYABLE_CONFLICT", body.path("data").path("errorCode").asText());
+	}
+
+	@Test
 	void accessDeniedStaysGenericForbidden() throws Exception {
 		MockHttpServletResponse response = new MockHttpServletResponse();
 		resolver.resolveException(new MockHttpServletRequest(), response, new Object(),

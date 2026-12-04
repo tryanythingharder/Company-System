@@ -2,7 +2,7 @@
 // 再用 PM 在详情页真实点击 暂停 / 恢复 / 作废阶段 / 取消。不打印口令或令牌。
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require(path.join(process.env.HOME, '.npm/_npx/e41f203b7505f1fb/node_modules/playwright'));
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const BASE = 'http://127.0.0.1:8080';
 const API = BASE + '/api/admin';
@@ -102,7 +102,7 @@ async function dropdownItems(page) {
 	}
 	console.log('UI 项目已建：' + TAG);
 
-	const browser = await chromium.launch({ channel: 'chrome', headless: true });
+	const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, headless: true });
 
 	for (const role of ['OWNER', 'PM', 'PROGRAMMER', 'MACHINIST', 'FINANCE', 'VIEWER']) {
 		console.log(`\n== ${role}`);

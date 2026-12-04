@@ -16,6 +16,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.Ordered;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.jdbc.UncategorizedSQLException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
@@ -60,7 +61,7 @@ public class MoldExceptionResolver implements HandlerExceptionResolver, Ordered 
 		}
 		// 生产加固：数据库层异常不能落到上游默认处理器（500 + 可能带出 SQL 文本）。
 		// 锁等待超时/死锁是可重试冲突；约束违反（CHECK/FK/唯一键漏网）是业务冲突。原因只进日志。
-		if (ex instanceof PessimisticLockingFailureException) {
+		if (ex instanceof PessimisticLockingFailureException || isSnapshotConflict(ex)) {
 			log.warn("并发冲突 path={} err={}", request.getRequestURI(), ex.getClass().getSimpleName());
 			return write(request, response, 409, "数据正被其他操作修改，请稍后重试", "RETRYABLE_CONFLICT", null, 1L);
 		}
@@ -69,6 +70,16 @@ public class MoldExceptionResolver implements HandlerExceptionResolver, Ordered 
 			return write(request, response, 409, "数据不满足约束，请检查后重试", "CONSTRAINT_VIOLATION", null, null);
 		}
 		return null;
+	}
+
+	/**
+	 * MariaDB 11.6+ 默认 innodb_snapshot_isolation=ON，锁定读遇到并发提交会报 1020
+	 * "Record has changed since last read"，Spring 不认识它，会落成 500。它与死锁同性质，按可重试冲突处理。
+	 * MySQL 8 无此错误码，不受影响。
+	 */
+	static boolean isSnapshotConflict(Exception ex) {
+		return ex instanceof UncategorizedSQLException u && u.getSQLException() != null
+				&& u.getSQLException().getErrorCode() == 1020;
 	}
 
 	private ModelAndView write(HttpServletRequest request, HttpServletResponse response, int status, String msg,

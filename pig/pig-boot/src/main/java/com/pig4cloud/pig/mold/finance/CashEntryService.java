@@ -510,7 +510,7 @@ public class CashEntryService {
 				BigDecimal.class, purchaseId);
 		BigDecimal paid = jdbcTemplate.queryForObject("""
 				SELECT COALESCE(SUM(CASE WHEN direction = 'OUT' THEN amount ELSE -amount END), 0)
-				FROM cash_entries WHERE purchase_id = ? AND status = 'CONFIRMED' FOR SHARE
+				FROM cash_entries WHERE purchase_id = ? AND status = 'CONFIRMED' LOCK IN SHARE MODE
 				""", BigDecimal.class, purchaseId);
 		BigDecimal current = paid == null ? BigDecimal.ZERO : paid;
 		BigDecimal after = current.add(delta);

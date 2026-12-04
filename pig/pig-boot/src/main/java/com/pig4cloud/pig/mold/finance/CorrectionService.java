@@ -189,7 +189,7 @@ public class CorrectionService {
 		Map<String, Object> purchaseRow = null;
 		if ("PURCHASE_PAYMENT".equals(category) && row.get("purchase_id") != null) {
 			List<Map<String, Object>> rows = jdbcTemplate
-				.queryForList("SELECT * FROM purchases WHERE id = ?" + (locking ? " FOR SHARE" : ""),
+				.queryForList("SELECT * FROM purchases WHERE id = ?" + (locking ? " LOCK IN SHARE MODE" : ""),
 						row.get("purchase_id"));
 			if (rows.isEmpty()) {
 				throw new MoldApiException(404, "NOT_FOUND", "采购单不存在");
@@ -343,7 +343,7 @@ public class CorrectionService {
 				SELECT COALESCE(SUM(CASE WHEN direction = 'OUT' THEN amount ELSE -amount END), 0)
 				FROM cash_entries
 				WHERE purchase_id = ? AND status = 'CONFIRMED' AND id <> ?
-				""" + (locking ? " FOR SHARE" : ""), BigDecimal.class, row.get("purchase_id"), row.get("id"));
+				""" + (locking ? " LOCK IN SHARE MODE" : ""), BigDecimal.class, row.get("purchase_id"), row.get("id"));
 		if (paidOther == null) {
 			paidOther = BigDecimal.ZERO;
 		}

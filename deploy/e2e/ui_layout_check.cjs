@@ -3,7 +3,7 @@
 // 用法：node deploy/e2e/ui_layout_check.cjs
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require(path.join(process.env.HOME, '.npm/_npx/e41f203b7505f1fb/node_modules/playwright'));
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const BASE = process.env.E2E_WEB || 'http://127.0.0.1:8080';
 const ACC = JSON.parse(fs.readFileSync(path.join(__dirname, '.accounts.json'), 'utf8'));
@@ -74,7 +74,7 @@ function inspect() {
 }
 
 (async () => {
-	const browser = await chromium.launch({ channel: 'chrome', headless: true });
+	const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, headless: true });
 	const report = [];
 	for (const [role, pages] of Object.entries(PLAN)) {
 		for (const vp of [{ name: '电脑', width: 1440, height: 900 }, { name: '笔记本', width: 1280, height: 720 }, { name: '手机', width: 390, height: 844 }]) {

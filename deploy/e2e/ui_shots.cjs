@@ -2,7 +2,7 @@
 // 用法：node deploy/e2e/ui_shots.cjs   截图输出到 deploy/e2e/ui_shots_out/（已被 git 忽略）
 const path = require('path');
 const fs = require('fs');
-const { chromium } = require(path.join(process.env.HOME, '.npm/_npx/e41f203b7505f1fb/node_modules/playwright'));
+const { chromium } = require(process.env.PLAYWRIGHT_MODULE || 'playwright');
 
 const BASE = process.env.E2E_WEB || 'http://127.0.0.1:8080';
 const ACC = JSON.parse(fs.readFileSync(path.join(__dirname, '.accounts.json'), 'utf8'));
@@ -30,7 +30,7 @@ async function login(page, role) {
 }
 
 (async () => {
-	const browser = await chromium.launch({ channel: 'chrome', headless: true });
+	const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined, headless: true });
 	const problems = [];
 	for (const [role, pages] of Object.entries(PLAN)) {
 		for (const vp of [{ name: 'pc', width: 1440, height: 900 }, { name: 'm', width: 390, height: 844 }]) {
